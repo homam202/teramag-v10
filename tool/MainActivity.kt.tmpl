@@ -1,4 +1,4 @@
-package PACKAGE_PLACEHOLDER
+package com.terramag.terramag   // ← تأكد من تطابق اسم الحزمة مع مشروعك
 
 import android.Manifest
 import android.annotation.SuppressLint
@@ -22,9 +22,6 @@ import java.util.UUID
 
 /**
  * Bluetooth CLASSIC (SPP / RFCOMM) bridge for TerraMag.
- * MethodChannel "terramag/bt":  isEnabled, requestPermissions, bonded, startDiscovery,
- *                               stopDiscovery, connect(address), write(bytes), disconnect
- * EventChannel "terramag/bt_events": maps {t: found|scanDone|data|closed, ...}
  */
 class MainActivity : FlutterActivity() {
     private val sppUuid: UUID = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB")
@@ -64,8 +61,7 @@ class MainActivity : FlutterActivity() {
                         result.success(true)
                     }
                     "connect" -> connect(call.argument<String>("address"), result)
-                    "write" -> write(call.argument<ByteArray>("bytes"), result)
-                    "write" -> write(call.argument<ByteArray>("bytes"), result)
+                    // ✅ نسخة واحدة فقط من "write"
                     "write" -> write(call.argument<ByteArray>("bytes"), result)
                     "disconnect" -> {
                         disconnect()
@@ -257,41 +253,7 @@ class MainActivity : FlutterActivity() {
         }
     }
 
-    private fun write(bytes: ByteArray?, result: MethodChannel.Result) {
-        val s = socket
-        if (s == null || bytes == null) {
-            result.error("write", "Not connected", null)
-            return
-        }
-        Thread {
-            try {
-                val out = s.outputStream
-                out.write(bytes)
-                out.flush()
-                main.post { result.success(true) }
-            } catch (e: Exception) {
-                main.post { result.error("write", e.message ?: "Write failed", null) }
-            }
-        }.start()
-    }
-
-    private fun write(bytes: ByteArray?, result: MethodChannel.Result) {
-        val s = socket
-        if (s == null || bytes == null) {
-            result.error("write", "Not connected", null)
-            return
-        }
-        Thread {
-            try {
-                s.outputStream.write(bytes)
-                s.outputStream.flush()
-                main.post { result.success(true) }
-            } catch (e: Exception) {
-                main.post { result.error("write", e.message ?: "Write failed", null) }
-            }
-        }.start()
-    }
-
+    // ✅ نسخة واحدة فقط من الدالة write (آمنة للخيوط عبر synchronized)
     private fun write(bytes: ByteArray?, result: MethodChannel.Result) {
         val s = socket
         if (s == null || bytes == null) {
